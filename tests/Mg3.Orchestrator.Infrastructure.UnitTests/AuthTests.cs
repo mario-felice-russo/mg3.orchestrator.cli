@@ -102,7 +102,7 @@ public sealed class AuthTests
     [Fact]
     public void FileTokenCachePersistsWithPrivatePermissions()
     {
-        var directory = Directory.CreateTempSubdirectory("mg3orch-token-").FullName;
+        var directory = Directory.CreateTempSubdirectory("mg3-oo-token-").FullName;
         try
         {
             var path = Path.Combine(directory, "sub", "cache.json");

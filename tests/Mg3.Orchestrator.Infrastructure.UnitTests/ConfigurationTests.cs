@@ -1,12 +1,13 @@
 using Mg3.Orchestrator.Abstractions.Configuration;
 using Mg3.Orchestrator.Abstractions.Errors;
 using Mg3.Orchestrator.Infrastructure.Configuration;
+using Mg3.Orchestrator.Tests.Shared;
 
 namespace Mg3.Orchestrator.Infrastructure.UnitTests;
 
 public sealed class ConfigurationTests : IDisposable
 {
-    private readonly string _directory = Directory.CreateTempSubdirectory("mg3orch-config-").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("mg3-oo-config-").FullName;
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
@@ -115,7 +116,7 @@ public sealed class ConfigurationTests : IDisposable
     {
         Should.Throw<ConfigurationException>(() => new ConfigFileLoader().Load(null, _directory)).Message.ShouldContain("--config <percorso>");
         var missing = Should.Throw<ConfigurationException>(() => new ConfigFileLoader().Load("assente.json", _directory));
-        missing.Message.ShouldContain("mg3orch init --config assente.json");
+        missing.Message.ShouldContain("mg3-oo init --config assente.json");
         missing.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
     }
 
@@ -124,6 +125,23 @@ public sealed class ConfigurationTests : IDisposable
     {
         var name = Write("""{ "url": "https://x.test/", "token": "t" }""", "abs.json");
         new ConfigFileLoader().Load(Path.Combine(_directory, name), "/").Auth.Token.ShouldBe("t");
+    }
+
+    [Fact]
+    public void UnreadableConfigFileIsAConfigurationErrorNotAnUnexpectedOne()
+    {
+        if (!FileAccessGuard.Supported)
+        {
+            return;
+        }
+
+        var name = Write("""{ "url": "https://x.test/", "token": "t" }""");
+        using var guard = FileAccessGuard.DenyFileRead(Path.Combine(_directory, name));
+        var ex = Should.Throw<ConfigurationException>(() => new ConfigFileLoader().Load(name, _directory));
+        ex.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
+        ex.Message.ShouldContain("non è accessibile");
+        ex.Message.ShouldContain(Path.Combine(_directory, name));
+        ex.Message.ShouldContain("--config");
     }
 
     [Fact]

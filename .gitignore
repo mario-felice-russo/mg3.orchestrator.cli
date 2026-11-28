@@ -8,7 +8,7 @@ coverage/
 .vs/
 .idea/
 # File di configurazione: contengono il token.
-mg3orch*.json
+mg3-oo*.json
 oo-*.json
 !oo-sample.json
 

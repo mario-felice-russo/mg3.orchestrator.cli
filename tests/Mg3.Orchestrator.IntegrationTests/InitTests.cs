@@ -19,7 +19,7 @@ public sealed class InitTests : IDisposable
     {
         var run = await _cli.RunAsync(["init", "--url", BrowserUrl, "--token", "pat-1"]);
         run.ExitCode.ShouldBe(ExitCodes.Success);
-        run.Out.ShouldContain("Verifica con: mg3orch auth test --config");
+        run.Out.ShouldContain("Verifica con: mg3-oo auth test --config");
         Written().ToJsonString().ShouldBe("{\"url\":\"https://cloud.uipath.com/reale_ites/Dev_Test/orchestrator_/\",\"folderId\":298109,\"token\":\"pat-1\"}");
         if (!OperatingSystem.IsWindows())
         {
@@ -88,7 +88,7 @@ public sealed class InitTests : IDisposable
     {
         _cli.Configure();
         (await _cli.RunAsync(["init", "--url", BrowserUrl, "--token", "x"])).Out.ShouldContain("--force");
-        (await _cli.RunAsync(["init", "--url", BrowserUrl, "--token", "x"], withConfig: false)).Out.ShouldContain("mg3orch init --config <percorso>");
+        (await _cli.RunAsync(["init", "--url", BrowserUrl, "--token", "x"], withConfig: false)).Out.ShouldContain("mg3-oo init --config <percorso>");
     }
 
     [Fact]

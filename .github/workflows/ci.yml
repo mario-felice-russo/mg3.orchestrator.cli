@@ -92,13 +92,13 @@ jobs:
       - name: Smoke test
         if: matrix.rid == 'linux-x64'
         run: |
-          ./artifacts/linux-x64/mg3orch --version
-          ./artifacts/linux-x64/mg3orch schema > /dev/null
-          ./artifacts/linux-x64/mg3orch catalog > /dev/null
-          ./artifacts/linux-x64/mg3orch init --config smoke.json --url "https://cloud.uipath.com/org/tenant/orchestrator_/?fid=1" --token smoke
-          ./artifacts/linux-x64/mg3orch config validate --config smoke.json > /dev/null
+          ./artifacts/linux-x64/mg3-oo --version
+          ./artifacts/linux-x64/mg3-oo schema > /dev/null
+          ./artifacts/linux-x64/mg3-oo catalog > /dev/null
+          ./artifacts/linux-x64/mg3-oo init --config smoke.json --url "https://cloud.uipath.com/org/tenant/orchestrator_/?fid=1" --token smoke
+          ./artifacts/linux-x64/mg3-oo config validate --config smoke.json > /dev/null
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mg3orch-${{ matrix.rid }}
+          name: mg3-oo-${{ matrix.rid }}
           path: artifacts/${{ matrix.rid }}/

@@ -74,7 +74,7 @@ public sealed class CommandResolver(IResourceCatalog catalog, Mg3Profile profile
             }
         }
 
-        throw new ConfigurationException($"Risorsa sconosciuta '{tokens[0]}'. Usa 'mg3orch catalog' per l'elenco.");
+        throw new ConfigurationException($"Risorsa sconosciuta '{tokens[0]}'. Usa 'mg3-oo catalog' per l'elenco.");
     }
 
     private static ResolvedCommand ResolveGet(ResourceDescriptor resource, string key, IReadOnlyDictionary<string, string> args, FolderSettings? folder)

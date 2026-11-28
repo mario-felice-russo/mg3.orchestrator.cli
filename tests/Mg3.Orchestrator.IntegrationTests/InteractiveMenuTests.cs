@@ -3,7 +3,7 @@ using Mg3.Orchestrator.Cli.Interactive;
 
 namespace Mg3.Orchestrator.IntegrationTests;
 
-/// <summary>Menu interattivo: mg3orch senza comandi.</summary>
+/// <summary>Menu interattivo: mg3-oo senza comandi.</summary>
 public sealed class InteractiveMenuTests : IDisposable
 {
     private const string FaultedJobs = """
@@ -38,7 +38,7 @@ public sealed class InteractiveMenuTests : IDisposable
         ConfigureMenu();
         var run = await Menu("0\n");
         run.ExitCode.ShouldBe(ExitCodes.Success);
-        run.Out.ShouldContain("=== mg3orch - processi in errore (ultime 24h) ===");
+        run.Out.ShouldContain("=== mg3-oo - processi in errore (ultime 24h) ===");
         run.Out.ShouldContain("Configurazione: oo-dev.json");
         foreach (var action in InteractiveMenu.Actions)
         {
@@ -102,7 +102,7 @@ public sealed class InteractiveMenuTests : IDisposable
         _cli.ServeRaw("odata/Jobs", FaultedJobs);
         var run = await Menu("6\n0\n");
         run.Out.ShouldContain("Esportati 2 job in ");
-        var file = Directory.GetFiles(_cli.WorkingDirectory, "mg3orch-job-in-errore-*.csv").Single();
+        var file = Directory.GetFiles(_cli.WorkingDirectory, "mg3-oo-job-in-errore-*.csv").Single();
         var lines = await File.ReadAllLinesAsync(file);
         lines[0].ShouldBe("JobKey,Fine,Processo,VM,Messaggio");
         lines.Length.ShouldBe(3);
@@ -127,7 +127,7 @@ public sealed class InteractiveMenuTests : IDisposable
         _cli.ServeRaw("odata/Jobs", "{\"value\":[]}");
         var run = await Menu("7\nieri\n7\n7d\n1\n7\n\n8\nx\n0\n");
         run.Out.ShouldContain("Periodo non valido 'ieri'");
-        run.Out.ShouldContain("=== mg3orch - processi in errore (ultime 7d) ===");
+        run.Out.ShouldContain("=== mg3-oo - processi in errore (ultime 7d) ===");
         run.Out.ShouldContain("Nessun job in errore nelle ultime 7d.");
         run.Out.ShouldContain(HelpText.Text.Split('\n')[0]);
         run.Out.ShouldContain("Scelta non valida: 'x'.");
@@ -163,7 +163,7 @@ public sealed class InteractiveMenuTests : IDisposable
     {
         var run = await Menu(string.Empty);
         run.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
-        run.Out.ShouldContain("Nessun file oo-*.json trovato. Crealo con: mg3orch init --config oo-dev.json");
+        run.Out.ShouldContain("Nessun file oo-*.json trovato. Crealo con: mg3-oo init --config oo-dev.json");
         (await Menu("prod\n")).Out.ShouldContain("indicalo con --url");
     }
 
@@ -224,7 +224,7 @@ public sealed class InteractiveMenuTests : IDisposable
     {
         var run = await _cli.RunAsync(["help"], withConfig: false);
         run.ExitCode.ShouldBe(ExitCodes.Success);
-        run.Out.ShouldContain("MENU (mg3orch senza comandi)");
+        run.Out.ShouldContain("MENU (mg3-oo senza comandi)");
         run.Out.ShouldContain("EXIT CODE");
     }
 }

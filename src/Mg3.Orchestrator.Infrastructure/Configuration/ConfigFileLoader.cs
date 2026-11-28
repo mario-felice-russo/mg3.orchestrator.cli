@@ -1,3 +1,4 @@
+using System.Security;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mg3.Orchestrator.Abstractions.Configuration;
@@ -23,16 +24,29 @@ public sealed partial class ConfigFileLoader(IValidateOptions<Mg3Profile> valida
         ArgumentNullException.ThrowIfNull(workingDirectory);
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ConfigurationException("Manca il file di configurazione: aggiungi --config <percorso>. Per crearlo: mg3orch init --config <percorso>.");
+            throw new ConfigurationException("Manca il file di configurazione: aggiungi --config <percorso>. Per crearlo: mg3-oo init --config <percorso>.");
         }
 
         var fullPath = Path.IsPathRooted(path) ? path : Path.Combine(workingDirectory, path);
-        if (!File.Exists(fullPath))
+        string json;
+        try
         {
-            throw new ConfigurationException($"Il file di configurazione '{path}' non esiste. Per crearlo: mg3orch init --config {path}");
+            if (!File.Exists(fullPath))
+            {
+                throw new ConfigurationException($"Il file di configurazione '{path}' non esiste. Per crearlo: mg3-oo init --config {path}");
+            }
+
+            json = File.ReadAllText(fullPath);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or SecurityException or NotSupportedException)
+        {
+            throw new ConfigurationException(
+                $"Il file di configurazione '{path}' non è accessibile ({fullPath}): {ex.Message}. "
+                + "Controlla i permessi della cartella oppure usa --config con il percorso assoluto di un file in una cartella leggibile.",
+                ex);
         }
 
-        var profile = ConfigFileMapper.ToProfile(Parse(File.ReadAllText(fullPath), path));
+        var profile = ConfigFileMapper.ToProfile(Parse(json, path));
         if (!validate)
         {
             return profile;

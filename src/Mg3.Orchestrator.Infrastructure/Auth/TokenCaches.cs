@@ -22,7 +22,7 @@ public sealed class FileTokenCache(string path) : ITokenCache
     private readonly InMemoryTokenCache _memory = new();
 
     public static string DefaultPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".mg3orch", "token-cache.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".mg3-oo", "token-cache.json");
 
     public AccessToken? TryGetToken(string cacheKey)
     {

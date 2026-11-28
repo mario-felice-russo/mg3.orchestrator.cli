@@ -13,7 +13,7 @@ namespace Mg3.Orchestrator.Core;
 public static class Mg3ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registra tutti i servizi di mg3orch per l'uso come libreria.
+    /// Registra tutti i servizi di mg3-oo per l'uso come libreria.
     /// Il profilo è fisso per il container; il blocco <c>config</c> di <see cref="BatchRequest"/> è usato solo dalla CLI.
     /// </summary>
     public static IServiceCollection AddMg3Orchestrator(this IServiceCollection services, Mg3Profile profile)

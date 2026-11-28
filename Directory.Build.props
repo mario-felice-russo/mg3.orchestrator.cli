@@ -11,7 +11,7 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <Version>2.0.0</Version>
     <Authors>mg3</Authors>
-    <Product>mg3orch</Product>
+    <Product>mg3-oo</Product>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 </Project>

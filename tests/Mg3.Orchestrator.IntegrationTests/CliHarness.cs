@@ -18,7 +18,7 @@ public sealed class CliHarness : IDisposable
     public const string Prefix = "/org/tenant/orchestrator_";
     public const string TokenPath = "/identity_/connect/token";
 
-    private readonly string _directory = Directory.CreateTempSubdirectory("mg3orch-it-").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("mg3-oo-it-").FullName;
 
     public CliHarness()
     {
@@ -31,7 +31,7 @@ public sealed class CliHarness : IDisposable
 
     public string BaseUrl => Server.Url + Prefix + "/";
 
-    public string ConfigPath => Path.Combine(_directory, "mg3orch.json");
+    public string ConfigPath => Path.Combine(_directory, "mg3-oo.json");
 
     public string WorkingDirectory => _directory;
 

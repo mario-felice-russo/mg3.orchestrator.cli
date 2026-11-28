@@ -1,12 +1,12 @@
 namespace Mg3.Orchestrator.Cli.Interactive;
 
-/// <summary>Aiuto in linea, mostrato dal menu (voce Aiuto) e da <c>mg3orch help</c>.</summary>
+/// <summary>Aiuto in linea, mostrato dal menu (voce Aiuto) e da <c>mg3-oo help</c>.</summary>
 public static class HelpText
 {
     public const string Text = """
-        mg3orch - consultazione di UiPath Orchestrator (sola lettura)
+        mg3-oo - consultazione di UiPath Orchestrator (sola lettura)
 
-        MENU (mg3orch senza comandi)
+        MENU (mg3-oo senza comandi)
           1  Job in errore: ora di fine, processo, VM e messaggio d'errore.
           2  Numero di job in errore per processo e VM.
           3  Numero di job in errore per VM.
@@ -22,18 +22,18 @@ public static class HelpText
           Tutto sta in un file JSON, uno per ambiente. Il menu senza --config cerca i file oo-*.json
           nella cartella corrente: uno viene usato, tra più file si sceglie, se non ce ne sono
           ne crea uno (oo-<ambiente>.json) chiedendo i dati. oo-sample.json è solo un esempio e viene ignorato.
-            mg3orch init --config oo-dev.json --url "<URL copiato dal browser>" --token <PAT>
-            mg3orch auth test --config oo-dev.json
-            mg3orch config validate --config oo-dev.json
+            mg3-oo init --config oo-dev.json --url "<URL copiato dal browser>" --token <PAT>
+            mg3-oo auth test --config oo-dev.json
+            mg3-oo config validate --config oo-dev.json
 
         COMANDI PRINCIPALI
-          mg3orch <risorsa> list|get|count [--query "<query>"] --config <file>
-            mg3orch jobs list --since 24h -q "where State == 'Faulted' | select ReleaseName, HostMachineName, Info" -c oo-dev.json
-            mg3orch queues list -c oo-dev.json
-            mg3orch stats jobs -c oo-dev.json
-          mg3orch catalog            elenco delle risorse e dei campi
-          mg3orch run --request -    più comandi in una richiesta JSON letta da stdin
-          mg3orch <comando> --help   opzioni di un comando
+          mg3-oo <risorsa> list|get|count [--query "<query>"] --config <file>
+            mg3-oo jobs list --since 24h -q "where State == 'Faulted' | select ReleaseName, HostMachineName, Info" -c oo-dev.json
+            mg3-oo queues list -c oo-dev.json
+            mg3-oo stats jobs -c oo-dev.json
+          mg3-oo catalog            elenco delle risorse e dei campi
+          mg3-oo run --request -    più comandi in una richiesta JSON letta da stdin
+          mg3-oo <comando> --help   opzioni di un comando
 
         QUERY (pipeline separata da |)
           where, select, orderby, take, skip, distinct, groupby, aggregate, join, flatten, count

@@ -1,4 +1,5 @@
 using Mg3.Orchestrator.Abstractions.Errors;
+using Mg3.Orchestrator.Tests.Shared;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 
@@ -59,13 +60,13 @@ public sealed class ExitCodeTests : IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { "--auth", "test" }, "'--auth' non è un'opzione valida per 'mg3orch'. Forse intendevi: mg3orch auth test")]
-    [InlineData(new[] { "aut", "test" }, "Forse intendevi: mg3orch auth test")]
-    [InlineData(new[] { "jobs", "lst" }, "Forse intendevi: mg3orch jobs list")]
-    [InlineData(new[] { "jobs" }, "'mg3orch jobs' richiede un sottocomando: list, count, get.")]
-    [InlineData(new[] { "jobs", "get" }, "'mg3orch jobs get' richiede l'argomento <key>.")]
-    [InlineData(new[] { "run" }, "'mg3orch run' richiede l'opzione --request.")]
-    [InlineData(new[] { "zzzzzz" }, "'zzzzzz' non è un comando valido per 'mg3orch'. Usa 'mg3orch --help' per l'elenco.")]
+    [InlineData(new[] { "--auth", "test" }, "'--auth' non è un'opzione valida per 'mg3-oo'. Forse intendevi: mg3-oo auth test")]
+    [InlineData(new[] { "aut", "test" }, "Forse intendevi: mg3-oo auth test")]
+    [InlineData(new[] { "jobs", "lst" }, "Forse intendevi: mg3-oo jobs list")]
+    [InlineData(new[] { "jobs" }, "'mg3-oo jobs' richiede un sottocomando: list, count, get.")]
+    [InlineData(new[] { "jobs", "get" }, "'mg3-oo jobs get' richiede l'argomento <key>.")]
+    [InlineData(new[] { "run" }, "'mg3-oo run' richiede l'opzione --request.")]
+    [InlineData(new[] { "zzzzzz" }, "'zzzzzz' non è un comando valido per 'mg3-oo'. Usa 'mg3-oo --help' per l'elenco.")]
     public async Task Exit2ExplainsUsageErrors(string[] args, string expected)
     {
         var run = await _cli.RunAsync(args, withConfig: false);
@@ -82,6 +83,56 @@ public sealed class ExitCodeTests : IDisposable
         var run = await _cli.RunAsync(["auth", "test"], withConfig: false);
         run.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
         run.Out.ShouldContain("aggiungi --config <percorso>");
+    }
+
+    [Fact]
+    public async Task Exit2ConfigFileNotReadable()
+    {
+        if (!FileAccessGuard.Supported)
+        {
+            return;
+        }
+
+        _cli.Configure();
+        using var guard = FileAccessGuard.DenyFileRead(_cli.ConfigPath);
+        var run = await _cli.RunAsync(["jobs", "list"]);
+        run.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
+        run.Out.ShouldStartWith("ERRORE (2 – uso o configurazione non validi): ");
+        run.Out.ShouldContain("non è accessibile");
+        run.Out.ShouldContain(_cli.ConfigPath);
+        _cli.OrchestratorRequests().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Exit2InitCannotWriteConfigFile()
+    {
+        if (!FileAccessGuard.Supported)
+        {
+            return;
+        }
+
+        var locked = Directory.CreateDirectory(Path.Combine(_cli.WorkingDirectory, "locked")).FullName;
+        using var guard = FileAccessGuard.DenyDirectoryWrite(locked);
+        var target = Path.Combine(locked, "oo-dev.json");
+        var run = await _cli.RunAsync(["init", "--config", target, "--url", "https://cloud.uipath.com/org/tenant/orchestrator_/overview?fid=298109", "--token", "pat-1"], withConfig: false);
+        run.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
+        run.Out.ShouldContain("Impossibile scrivere");
+        run.Out.ShouldContain(target);
+    }
+
+    [Fact]
+    public async Task Exit2WorkingDirectoryNotReadableInMenu()
+    {
+        if (!FileAccessGuard.Supported)
+        {
+            return;
+        }
+
+        using var guard = FileAccessGuard.DenyDirectoryList(_cli.WorkingDirectory);
+        var run = await _cli.RunAsync([], withConfig: false);
+        run.ExitCode.ShouldBe(ExitCodes.InvalidUsage);
+        run.Out.ShouldContain("non è leggibile");
+        run.Out.ShouldContain(_cli.WorkingDirectory);
     }
 
     [Fact]

@@ -5,7 +5,7 @@
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
           <Format>cobertura</Format>
-          <Include>[Mg3.Orchestrator.*]*,[mg3orch]*</Include>
+          <Include>[Mg3.Orchestrator.*]*,[mg3-oo]*</Include>
           <Exclude>[Mg3.Orchestrator.*.UnitTests]*,[Mg3.Orchestrator.IntegrationTests]*</Exclude>
           <!-- Codice generato dal compilatore (es. [GeneratedRegex]): non scritto a mano, escluso dalla misura. -->
           <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>

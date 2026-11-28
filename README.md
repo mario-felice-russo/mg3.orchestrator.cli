@@ -1,4 +1,4 @@
-# mg3orch
+# mg3-oo
 
 CLI di **sola lettura** per UiPath Orchestrator, scritta in C# su .NET 10.
 
@@ -34,35 +34,72 @@ La CLI non invia mai richieste di scrittura: l'unico verbo HTTP ammesso è `GET`
 
 ## Installazione
 
-Serve l'SDK .NET 10.
+Prerequisito: **SDK .NET 10** (`dotnet --version` deve restituire `10.x`).
 
-| Modalità | Comando |
-|---|---|
-| Eseguibile self-contained (un solo file) | `dotnet publish src/Mg3.Orchestrator.Cli -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o artifacts/linux-x64` |
-| `dotnet tool` globale | `dotnet pack src/Mg3.Orchestrator.Cli -c Release -o artifacts/nupkg` e poi `dotnet tool install -g Mg3.Orchestrator.Cli --add-source artifacts/nupkg` |
+Il pacchetto `mg3.orchestrator.cli` **non è pubblicato su nuget.org**: si installa dal feed locale generato dal repository (oppure da un feed NuGet proprio, se lo pubblichi lì). Clona il repository ed entra nella cartella:
 
-Per Windows e macOS sostituire `linux-x64` con `win-x64` oppure `osx-arm64`. In entrambi i casi il comando si chiama `mg3orch`.
+```bash
+git clone <URL-del-repo> mg3.orchestrator.cli
+cd mg3.orchestrator.cli
+```
+
+### 1. Come `dotnet tool` globale (uso quotidiano)
+
+```bash
+dotnet pack src/Mg3.Orchestrator.Cli -c Release -o artifacts/nupkg
+dotnet tool install -g mg3.orchestrator.cli --add-source artifacts/nupkg
+```
+
+- Il comando installato si chiama **`mg3-oo`**.
+- Viene messo in `%USERPROFILE%\.dotnet\tools` su Windows e in `~/.dotnet/tools` su Linux/macOS: quella cartella deve essere nel `PATH` (di solito lo è già). I file del pacchetto stanno in `.store\mg3.orchestrator.cli\<versione>\…` dentro la stessa cartella; lo shim `mg3-oo.exe` è solo il lanciatore.
+- Aggiornamento dopo un nuovo commit: rifai `dotnet pack … -o artifacts/nupkg` e poi `dotnet tool update -g mg3.orchestrator.cli --add-source artifacts/nupkg`. Rimozione: `dotnet tool uninstall -g mg3.orchestrator.cli`.
+- Verifica: `mg3-oo --version`.
+
+### 2. Eseguibile self-contained (un solo file, senza .NET installato)
+
+```bash
+dotnet publish src/Mg3.Orchestrator.Cli -c Release -r <RID> --self-contained -p:PublishSingleFile=true -o artifacts/<RID>
+```
+
+| Piattaforma | RID | Eseguibile prodotto |
+|---|---|---|
+| Linux x64 | `linux-x64` | `artifacts/linux-x64/mg3-oo` |
+| Windows x64 | `win-x64` | `artifacts/win-x64/mg3-oo.exe` |
+| macOS Apple Silicon | `osx-arm64` | `artifacts/osx-arm64/mg3-oo` |
+
+Sposta il file dove preferisci (per esempio `~/bin`) e assicurati che la cartella sia nel `PATH`, poi verifica con `mg3-oo --version`.
+
+### 3. Dalla sorgente, senza installare nulla (sviluppo)
+
+```bash
+dotnet build -c Release src/Mg3.Orchestrator.Cli
+dotnet src/Mg3.Orchestrator.Cli/bin/Release/net10.0/mg3-oo.dll --version
+# in alternativa:
+dotnet run --project src/Mg3.Orchestrator.Cli -c Release -- --version
+```
+
+Dopo l'installazione crea il file di configurazione con `mg3-oo init`: vedi [Avvio rapido](#avvio-rapido).
 
 ## Avvio rapido
 
 ```bash
 # 1. Crea il file di configurazione: incolla l'URL di Orchestrator copiato dal browser
-mg3orch init --config ~/mg3orch/dev.json --url "https://cloud.uipath.com/<org>/<tenant>/orchestrator_/jobs?fid=123456" --token <PAT>
+mg3-oo init --config ~/mg3-oo/dev.json --url "https://cloud.uipath.com/<org>/<tenant>/orchestrator_/jobs?fid=123456" --token <PAT>
 
 # 2. Verifica
-mg3orch auth test --config ~/mg3orch/dev.json
+mg3-oo auth test --config ~/mg3-oo/dev.json
 
 # 3. Usa
-mg3orch jobs list --since 24h -q "where State == 'Faulted' | select Key, ReleaseName, Info" --config ~/mg3orch/dev.json
+mg3-oo jobs list --since 24h -q "where State == 'Faulted' | select Key, ReleaseName, Info" --config ~/mg3-oo/dev.json
 ```
 
 Senza `--token` (o `--client-id`/`--client-secret`), `init` chiede i valori mancanti.
 
-Oppure, più semplicemente, lancia `mg3orch` senza nulla nella cartella dei tuoi file `oo-*.json`: se non ce ne sono, ne crea uno, poi apre il [menu](#menu-interattivo).
+Oppure, più semplicemente, lancia `mg3-oo` senza nulla nella cartella dei tuoi file `oo-*.json`: se non ce ne sono, ne crea uno, poi apre il [menu](#menu-interattivo).
 
 ## Menu interattivo
 
-`mg3orch` lanciato **senza comandi** apre un menu per le verifiche più frequenti sui processi in errore:
+`mg3-oo` lanciato **senza comandi** apre un menu per le verifiche più frequenti sui processi in errore:
 
 1. senza `--config` cerca nella cartella da cui lo lanci i file `oo-*.json` (uno per ambiente, ad esempio `oo-dev.json` e `oo-prod.json`):
    - se ne trova uno, usa quello;
@@ -71,7 +108,7 @@ Oppure, più semplicemente, lancia `mg3orch` senza nulla nella cartella dei tuoi
 2. poi mostra il menu e lo ripropone dopo ogni scelta, finché non scegli `0`.
 
 ```
-=== mg3orch - processi in errore (ultime 24h) ===
+=== mg3-oo - processi in errore (ultime 24h) ===
     Configurazione: oo-dev.json
   1) Job in errore: messaggio e VM
   2) Riepilogo per processo e VM
@@ -90,9 +127,9 @@ Oppure, più semplicemente, lancia `mg3orch` senza nulla nella cartella dei tuoi
 | 2, 3 | Numero di job in errore per processo e VM, oppure per VM |
 | 4 | Messaggi di livello `Error`/`Fatal` scritti dai robot, con processo e VM |
 | 5 | Messaggi di errore di un job: il numero mostrato dalla voce 1 oppure la sua Key |
-| 6 | Esporta i job in errore in `mg3orch-job-in-errore-<data>.csv` nella cartella corrente |
+| 6 | Esporta i job in errore in `mg3-oo-job-in-errore-<data>.csv` nella cartella corrente |
 | 7 | Cambia il periodo (default `24h`; es. `12h`, `7d`) |
-| 8 | Aiuto in linea, lo stesso di `mg3orch help` |
+| 8 | Aiuto in linea, lo stesso di `mg3-oo help` |
 
 Un job è "in errore nel periodo" se è terminato nel periodo con stato `Faulted`. I filtri sono eseguiti da Orchestrator. Nel menu i messaggi non vengono troncati; formato e fuso orario seguono il file di configurazione.
 
@@ -146,12 +183,12 @@ La modalità di autenticazione si ricava dalle credenziali presenti: `token`, op
 | `maxPages` | 50 | Pagine massime lette per comando |
 | `globalTimeoutSeconds` | 120 | Durata massima dell'intera esecuzione, retry compresi |
 | `maxJoinRows` | 100000 | Righe massime prodotte da un join |
-| `tokenCache` / `tokenCachePath` | `memory` | `disk` attiva una cache su file con permessi `600` (default `~/.mg3orch/token-cache.json`) |
+| `tokenCache` / `tokenCachePath` | `memory` | `disk` attiva una cache su file con permessi `600` (default `~/.mg3-oo/token-cache.json`) |
 | `verbosity` | `normal` | `quiet` (nulla su stderr), `normal` (solo avvisi), `detailed`, `diagnostic` (anche le URL chiamate) |
 
 Le chiavi non distinguono maiuscole e minuscole e il file ammette commenti `//`. Una chiave sconosciuta o un valore sbagliato producono un errore che indica la chiave e l'elenco di quelle ammesse (exit code `2`). Un esempio è in [`oo-sample.json`](oo-sample.json): copialo in `oo-<ambiente>.json` e inserisci URL, cartella e token. Il menu ignora `oo-sample.json`.
 
-### `mg3orch init`
+### `mg3-oo init`
 
 Crea il file e lo valida prima di scriverlo, con permessi `600`.
 
@@ -174,7 +211,7 @@ Token, secret e password stanno nel file. Proteggilo come una password: `init` l
 ## Comandi
 
 ```
-mg3orch <risorsa> <azione> [chiave] [opzioni]
+mg3-oo <risorsa> <azione> [chiave] [opzioni]
 ```
 
 | Azione | Significato |
@@ -221,7 +258,7 @@ Le risorse senza elenco (`stats jobs`, `stats sessions`, `queuestats`, `license`
 | `testsets`, `testsetexecutions`, `testcaseexecutions` | omonimi in `odata/` | sì |
 | `stats jobs`, `stats sessions` | `api/Stats/GetJobsStats`, `api/Stats/GetSessionsStats` | sì |
 
-`mg3orch catalog` mostra anche i campi di ogni risorsa. Nessun endpoint è stato verificato su uno Swagger reale: vedi [ASSUMPTIONS.md](ASSUMPTIONS.md).
+`mg3-oo catalog` mostra anche i campi di ogni risorsa. Nessun endpoint è stato verificato su uno Swagger reale: vedi [ASSUMPTIONS.md](ASSUMPTIONS.md).
 
 ## Linguaggio di query (DSL)
 
@@ -300,7 +337,7 @@ Il planner traduce in `$filter`, `$orderby`, `$skip`, `$top` e `$select` il **pr
 - **Senza stadi in memoria**: il payload originale di Orchestrator. Le pagine vengono unite in un unico `value`; campi e valori restano invariati. Il JSON è compatto e con escaping minimo.
 - **Con stadi in memoria**: la stessa struttura (`@odata.context`, `@odata.count`, `value`) con le righe trasformate; i nomi dei campi originali restano invariati.
 - **Batch**: un oggetto `{ "<id>": <payload> }` nell'ordine della richiesta.
-- **`"advanced": { "envelope": true }`**: ogni payload è incapsulato in `{ command, status, durationMs, pages, truncated, pushdown, warnings, error, data }`. Lo schema è pubblicato da `mg3orch schema`. `durationMs` è l'unico campo non deterministico.
+- **`"advanced": { "envelope": true }`**: ogni payload è incapsulato in `{ command, status, durationMs, pages, truncated, pushdown, warnings, error, data }`. Lo schema è pubblicato da `mg3-oo schema`. `durationMs` è l'unico campo non deterministico.
 - **Errore**: `{ "error": { "code", "exitCode", "meaning", "message", "commandId" } }`.
 
 ### `"format": "text"`
@@ -326,19 +363,19 @@ Id    State    ReleaseName  StartTime
 Ogni errore indica cosa non va e, quando possibile, il comando corretto:
 
 ```
-$ mg3orch --auth test
-ERRORE (2 – uso o configurazione non validi): '--auth' non è un'opzione valida per 'mg3orch'. Forse intendevi: mg3orch auth test
+$ mg3-oo --auth test
+ERRORE (2 – uso o configurazione non validi): '--auth' non è un'opzione valida per 'mg3-oo'. Forse intendevi: mg3-oo auth test
 
-$ mg3orch jobs
-ERRORE (2 – uso o configurazione non validi): 'mg3orch jobs' richiede un sottocomando: list, count, get. Usa 'mg3orch jobs --help' per l'elenco.
+$ mg3-oo jobs
+ERRORE (2 – uso o configurazione non validi): 'mg3-oo jobs' richiede un sottocomando: list, count, get. Usa 'mg3-oo jobs --help' per l'elenco.
 
-$ mg3orch auth test
-ERRORE (2 – uso o configurazione non validi): Manca il file di configurazione: aggiungi --config <percorso>. Per crearlo: mg3orch init --config <percorso>.
+$ mg3-oo auth test
+ERRORE (2 – uso o configurazione non validi): Manca il file di configurazione: aggiungi --config <percorso>. Per crearlo: mg3-oo init --config <percorso>.
 ```
 
 ## Richiesta batch
 
-`mg3orch run --request <file|-> --config <file>` legge la richiesta da un file o da `stdin`. Configurazione e formato dell'output vengono dal file indicato con `--config`.
+`mg3-oo run --request <file|-> --config <file>` legge la richiesta da un file o da `stdin`. Configurazione e formato dell'output vengono dal file indicato con `--config`.
 
 ```json
 {
@@ -380,18 +417,18 @@ Garanzie:
 - i retry sono finiti e riguardano solo 408, 429 (rispettando `Retry-After`), 5xx ed errori di rete;
 - anche in caso d'errore `stdout` contiene un output valido nel formato richiesto;
 - nessuna eccezione non gestita raggiunge l'utente: un handler globale la converte in exit code `1`;
-- la CLI non chiede mai input, salvo `init` quando mancano valori e il menu (`mg3orch` senza comandi); non apre browser e non mostra barre di avanzamento.
+- la CLI non chiede mai input, salvo `init` quando mancano valori e il menu (`mg3-oo` senza comandi); non apre browser e non mostra barre di avanzamento.
 
 ## Integrazione con un harness IA
 
-1. Generare il manifest dei tool: `mg3orch schema > mg3orch.tools.json`. Contiene un tool per comando (`jobs_list`, `jobs_get`, `stats_jobs`, `odata_get`, `run`…) con descrizione e JSON Schema dei parametri, la tabella degli exit code e lo schema dell'envelope.
+1. Generare il manifest dei tool: `mg3-oo schema > mg3-oo.tools.json`. Contiene un tool per comando (`jobs_list`, `jobs_get`, `stats_jobs`, `odata_get`, `run`…) con descrizione e JSON Schema dei parametri, la tabella degli exit code e lo schema dell'envelope.
 2. Preparare un file di configurazione per l'harness, ad esempio con `"format": "json"`, `"advanced": { "envelope": true, "verbosity": "quiet" }`.
-3. Registrare i tool nell'harness. Ogni invocazione diventa una riga di comando, ad esempio `mg3orch jobs list --query "<query>" --config harness.json`.
+3. Registrare i tool nell'harness. Ogni invocazione diventa una riga di comando, ad esempio `mg3-oo jobs list --query "<query>" --config harness.json`.
 4. Per più domande in una volta usare `run` con la richiesta su `stdin`:
 
 ```bash
 echo '{ "commands": [ { "id": "f", "command": "jobs list", "args": { "since": "24h" }, "query": "where State == '"'"'Faulted'"'"' | count" } ] }' \
-  | mg3orch run --request - --config harness.json
+  | mg3-oo run --request - --config harness.json
 ```
 
 Consigli: `"format": "text"` è il formato più economico in token; l'envelope dà all'agente `truncated` e `warnings` per decidere se affinare la query; l'exit code va sempre controllato.
@@ -434,7 +471,7 @@ src/
   Mg3.Orchestrator.Infrastructure  HTTP, ReadOnlyGuardHandler, resilienza, auth, paginazione, configurazione
   Mg3.Orchestrator.Output          formatter JSON e testo; un renderer per stile
   Mg3.Orchestrator.Core            risoluzione comandi, DAG del batch, esecuzione; AddMg3Orchestrator
-  Mg3.Orchestrator.Cli             System.CommandLine e composition root (eseguibile mg3orch)
+  Mg3.Orchestrator.Cli             System.CommandLine e composition root (eseguibile mg3-oo)
 tests/
   *.UnitTests                      xUnit + Shouldly (+ Verify per gli snapshot)
   Mg3.Orchestrator.IntegrationTests  WireMock.Net + CLI in-process; nessuna chiamata reale

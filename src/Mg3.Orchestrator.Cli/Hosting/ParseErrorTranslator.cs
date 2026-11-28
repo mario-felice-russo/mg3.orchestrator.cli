@@ -10,7 +10,7 @@ public static class ParseErrorTranslator
         ArgumentNullException.ThrowIfNull(parse);
         var command = parse.CommandResult.Command;
         var path = CommandPath(parse);
-        var help = $"Usa 'mg3orch{(path.Length == 0 ? string.Empty : " " + path)} --help' per l'elenco.";
+        var help = $"Usa 'mg3-oo{(path.Length == 0 ? string.Empty : " " + path)} --help' per l'elenco.";
         if (parse.UnmatchedTokens.Count > 0)
         {
             var token = parse.UnmatchedTokens[0];
@@ -57,7 +57,7 @@ public static class ParseErrorTranslator
             return null;
         }
 
-        return string.Join(' ', new[] { "mg3orch", path, match, rest }.Where(p => p.Length > 0));
+        return string.Join(' ', new[] { "mg3-oo", path, match, rest }.Where(p => p.Length > 0));
     }
 
     private static string CommandPath(ParseResult parse)
@@ -74,7 +74,7 @@ public static class ParseErrorTranslator
         return string.Join(' ', names);
     }
 
-    private static string Display(string path) => path.Length == 0 ? "mg3orch" : "mg3orch " + path;
+    private static string Display(string path) => path.Length == 0 ? "mg3-oo" : "mg3-oo " + path;
 
     private static int Distance(string a, string b)
     {

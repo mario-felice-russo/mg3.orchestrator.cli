@@ -23,7 +23,7 @@ public sealed class CommandTreeBuilder(CliEnvironment environment, IResourceCata
 
     public RootCommand Build()
     {
-        var root = new RootCommand("mg3orch — CLI di sola lettura per UiPath Orchestrator.");
+        var root = new RootCommand("mg3-oo — CLI di sola lettura per UiPath Orchestrator.");
         foreach (var option in _global.All)
         {
             root.Options.Add(option);

@@ -60,7 +60,18 @@ public class Mg3Exception : Exception
     public string Code { get; }
 }
 
-public sealed class ConfigurationException(string message) : Mg3Exception(ExitCodes.InvalidUsage, "invalid_usage", message);
+public sealed class ConfigurationException : Mg3Exception
+{
+    public ConfigurationException(string message)
+        : base(ExitCodes.InvalidUsage, "invalid_usage", message)
+    {
+    }
+
+    public ConfigurationException(string message, Exception inner)
+        : base(ExitCodes.InvalidUsage, "invalid_usage", message, inner)
+    {
+    }
+}
 
 public sealed class AuthenticationException(string message, Exception? inner = null) : Mg3Exception(ExitCodes.Authentication, "authentication_failed", message, inner);
 

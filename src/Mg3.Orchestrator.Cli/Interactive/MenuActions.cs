@@ -162,7 +162,7 @@ public sealed class ExportFaultedJobsAction : IMenuAction
             return;
         }
 
-        var file = Path.Combine(session.Environment.WorkingDirectory, $"mg3orch-job-in-errore-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+        var file = Path.Combine(session.Environment.WorkingDirectory, $"mg3-oo-job-in-errore-{DateTime.Now:yyyyMMdd-HHmm}.csv");
         var settings = session.Profile.Output with { Format = OutputFormat.Text, TextStyle = TextStyle.Csv };
         await using (var writer = new StreamWriter(file, append: false, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true)))
         {

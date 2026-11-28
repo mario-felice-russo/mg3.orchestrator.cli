@@ -39,6 +39,10 @@ public static class CliApplication
         {
             return context.WriteError(ex);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            return context.WriteError(new AccessDeniedException("access_denied", $"Accesso negato a un file o cartella: {ex.Message}"));
+        }
 #pragma warning disable CA1031 // Handler globale: nessuna eccezione deve raggiungere l'utente non gestita.
         catch (Exception ex)
 #pragma warning restore CA1031

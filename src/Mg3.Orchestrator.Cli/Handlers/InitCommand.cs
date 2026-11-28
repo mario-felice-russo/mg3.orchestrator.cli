@@ -1,3 +1,4 @@
+using System.Security;
 using System.Text.Json;
 using Mg3.Orchestrator.Abstractions.Errors;
 using Mg3.Orchestrator.Cli.Hosting;
@@ -5,7 +6,7 @@ using Mg3.Orchestrator.Infrastructure.Configuration;
 
 namespace Mg3.Orchestrator.Cli.Handlers;
 
-/// <summary>Valori forniti da riga di comando a <c>mg3orch init</c>; quelli mancanti vengono chiesti.</summary>
+/// <summary>Valori forniti da riga di comando a <c>mg3-oo init</c>; quelli mancanti vengono chiesti.</summary>
 public sealed record InitOptions(
     string? Url,
     string? Token,
@@ -27,7 +28,7 @@ public static class InitCommand
     public static int Run(CliContext context, InitOptions options)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var path = context.ConfigPath ?? throw new ConfigurationException("Indica dove creare il file: mg3orch init --config <percorso>.");
+        var path = context.ConfigPath ?? throw new ConfigurationException("Indica dove creare il file: mg3-oo init --config <percorso>.");
         return Run(context.Environment, options, path);
     }
 
@@ -37,7 +38,17 @@ public static class InitCommand
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = Path.IsPathRooted(path) ? path : Path.Combine(environment.WorkingDirectory, path);
-        if (File.Exists(fullPath) && !options.Force)
+        bool exists;
+        try
+        {
+            exists = File.Exists(fullPath);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or SecurityException or NotSupportedException)
+        {
+            throw new ConfigurationException($"Non riesco ad accedere al percorso '{path}' ({fullPath}): {ex.Message}. Usa --config con un percorso in una cartella accessibile.", ex);
+        }
+
+        if (exists && !options.Force)
         {
             throw new ConfigurationException($"Il file '{path}' esiste già. Usa --force per sovrascriverlo.");
         }
@@ -60,9 +71,20 @@ public static class InitCommand
             throw new ConfigurationException("Configurazione non valida: " + string.Join(" ", validation.Failures));
         }
 
-        Write(fullPath, file);
+        try
+        {
+            Write(fullPath, file);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or SecurityException or NotSupportedException)
+        {
+            throw new ConfigurationException(
+                $"Impossibile scrivere il file di configurazione '{path}' ({fullPath}): {ex.Message}. "
+                + "Scegli una cartella scrivibile (per esempio la cartella del progetto) oppure un percorso assoluto.",
+                ex);
+        }
+
         environment.Out.WriteLine($"Configurazione scritta in {path}");
-        environment.Out.WriteLine($"Verifica con: mg3orch auth test --config {path}");
+        environment.Out.WriteLine($"Verifica con: mg3-oo auth test --config {path}");
         return ExitCodes.Success;
     }
 

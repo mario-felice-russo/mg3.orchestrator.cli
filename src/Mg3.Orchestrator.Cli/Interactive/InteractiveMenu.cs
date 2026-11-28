@@ -1,3 +1,5 @@
+using System.Security;
+
 using Mg3.Orchestrator.Abstractions.Errors;
 using Mg3.Orchestrator.Abstractions.Execution;
 using Mg3.Orchestrator.Abstractions.Output;
@@ -10,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Mg3.Orchestrator.Cli.Interactive;
 
 /// <summary>
-/// Menu interattivo avviato da <c>mg3orch</c> senza comandi. Senza <c>--config</c> cerca i file <c>oo-*.json</c>
+/// Menu interattivo avviato da <c>mg3-oo</c> senza comandi. Senza <c>--config</c> cerca i file <c>oo-*.json</c>
 /// nella cartella corrente (escluso <c>oo-sample.json</c>): uno viene usato, tra più file si sceglie, se non ce ne sono esegue prima <c>init</c>.
 /// Termina con 0 alla voce Esci o quando l'input finisce (es. stdin rediretto e vuoto).
 /// </summary>
@@ -87,12 +89,22 @@ public static partial class InteractiveMenu
     public static IReadOnlyList<string> FindConfigs(CliEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(environment);
-        return Directory.GetFiles(environment.WorkingDirectory, ConfigPattern)
-            .Select(Path.GetFileName)
-            .OfType<string>()
-            .Where(name => !string.Equals(name, SampleFile, StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        try
+        {
+            return Directory.GetFiles(environment.WorkingDirectory, ConfigPattern)
+                .Select(Path.GetFileName)
+                .OfType<string>()
+                .Where(name => !string.Equals(name, SampleFile, StringComparison.OrdinalIgnoreCase))
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or SecurityException)
+        {
+            throw new ConfigurationException(
+                $"La cartella corrente '{environment.WorkingDirectory}' non è leggibile ({ex.Message}). "
+                + "Avvia mg3-oo da una cartella accessibile oppure indica il file con --config <percorso assoluto>.",
+                ex);
+        }
     }
 
     /// <summary>Sceglie il file di configurazione; null se l'input termina prima della scelta.</summary>
@@ -143,7 +155,7 @@ public static partial class InteractiveMenu
         var name = environment.In.ReadLine()?.Trim();
         if (name is null)
         {
-            throw new ConfigurationException($"Nessun file {ConfigPattern} trovato. Crealo con: mg3orch init --config oo-{DefaultEnvironment}.json --url <URL> --token <PAT>");
+            throw new ConfigurationException($"Nessun file {ConfigPattern} trovato. Crealo con: mg3-oo init --config oo-{DefaultEnvironment}.json --url <URL> --token <PAT>");
         }
 
         if (name.Length == 0)
@@ -164,7 +176,7 @@ public static partial class InteractiveMenu
     private static void WriteMenu(MenuSession session)
     {
         session.Out.WriteLine();
-        session.Out.WriteLine($"=== mg3orch - processi in errore (ultime {session.Since}) ===");
+        session.Out.WriteLine($"=== mg3-oo - processi in errore (ultime {session.Since}) ===");
         session.Out.WriteLine($"    Configurazione: {session.ConfigPath}");
         foreach (var action in Actions)
         {

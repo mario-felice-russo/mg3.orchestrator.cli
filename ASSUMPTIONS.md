@@ -4,7 +4,7 @@ Questo file raccoglie le ipotesi fatte durante la generazione, dove il prompt o 
 
 ## Catalogo ed endpoint
 
-1. **Nessun endpoint è stato verificato su uno Swagger reale.** L'ambiente di generazione non aveva accesso a un'istanza di Orchestrator. Percorsi e campi vengono dalla documentazione pubblica dell'API OData di Orchestrator e sono tutti marcati `Verified = false` (visibile con `mg3orch catalog`). Prima dell'uso in produzione vanno confrontati con `/swagger/v{n}/swagger.json` dell'istanza target, impostando `Verified = true` nei descrittori controllati.
+1. **Nessun endpoint è stato verificato su uno Swagger reale.** L'ambiente di generazione non aveva accesso a un'istanza di Orchestrator. Percorsi e campi vengono dalla documentazione pubblica dell'API OData di Orchestrator e sono tutti marcati `Verified = false` (visibile con `mg3-oo catalog`). Prima dell'uso in produzione vanno confrontati con `/swagger/v{n}/swagger.json` dell'istanza target, impostando `Verified = true` nei descrittori controllati.
 2. Endpoint con il rischio maggiore di differenze tra versioni: `QueueItemEvents`, `QueueProcessingRecords/UiPathODataSvc.RetrieveQueuesProcessingStatus`, `Settings/UiPath.Server.Configuration.OData.GetLicense`, `api/Stats/GetJobsStats`, `api/Stats/GetSessionsStats`, `Processes/UiPath.Server.Configuration.OData.GetProcessVersions`.
 3. **Campi filtrabili.** Solo i campi elencati nel catalogo con `Filterable = true` vengono tradotti in `$filter`/`$orderby`. Un campo non elencato funziona comunque, ma viene filtrato in memoria. È una scelta prudente: un campo non filtrabile sul server farebbe fallire la richiesta.
 4. **Letterali GUID** in `$filter` vengono scritti senza apici (`Key eq 0000...`), come prevede OData v4.

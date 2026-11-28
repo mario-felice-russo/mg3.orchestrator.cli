@@ -49,10 +49,10 @@ public static class ToolManifest
 
         return new JsonObject
         {
-            ["name"] = "mg3orch",
+            ["name"] = "mg3-oo",
             ["version"] = typeof(ToolManifest).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "1.0.0",
             ["description"] = "CLI di sola lettura per UiPath Orchestrator con query DSL; output testo o JSON originale.",
-            ["invocation"] = "mg3orch <risorsa> <azione> [chiave] [--query <DSL>] --config <file.json> — oppure mg3orch run --request - --config <file.json> con la richiesta JSON su stdin. Formato dell'output e cartella sono nel file di configurazione.",
+            ["invocation"] = "mg3-oo <risorsa> <azione> [chiave] [--query <DSL>] --config <file.json> — oppure mg3-oo run --request - --config <file.json> con la richiesta JSON su stdin. Formato dell'output e cartella sono nel file di configurazione.",
             ["exitCodes"] = ExitCodeTable(),
             ["envelopeSchema"] = EnvelopeSchema(),
             ["tools"] = tools,

@@ -1,4 +1,4 @@
-# Prompt di generazione — `mg3orch`, CLI di sola lettura per UiPath Orchestrator
+# Prompt di generazione — `mg3-oo`, CLI di sola lettura per UiPath Orchestrator
 
 > Copia tutto ciò che segue la linea orizzontale e passalo all'agente di generazione del codice.
 
@@ -22,7 +22,7 @@ Gli utilizzatori sono due:
 ## 2. Principi non negoziabili
 
 1. **Sola lettura.** L'unico verbo HTTP consentito verso Orchestrator è `GET`. Unica eccezione: il `POST` verso l'endpoint del token. Il vincolo va imposto da un `DelegatingHandler` che rifiuta qualsiasi altra richiesta. Un test deve verificarlo.
-2. **Nessuna interazione.** La CLI non chiede mai input all'utente (eccezioni: `init`, solo per i valori non passati come opzioni, e il menu aperto da `mg3orch` senza comandi, che esce appena l'input termina), non apre browser e non mostra spinner o barre di avanzamento.
+2. **Nessuna interazione.** La CLI non chiede mai input all'utente (eccezioni: `init`, solo per i valori non passati come opzioni, e il menu aperto da `mg3-oo` senza comandi, che esce appena l'input termina), non apre browser e non mostra spinner o barre di avanzamento.
 3. **Separazione dei flussi.** Su `stdout` va solo il risultato. Diagnostica e log vanno su `stderr`.
 4. **Nessun segreto in uscita.** Segreti e token non compaiono mai in output, log, messaggi d'errore o dump di configurazione: vanno mascherati con `***`.
 5. **SOLID.** Ogni nuova risorsa, stadio di query o formato di output si aggiunge creando una nuova classe registrata nel container DI, senza modificare il codice esistente.
@@ -56,11 +56,11 @@ Regole:
 - Tutte le altre impostazioni (envelope, righe e colonne del testo, fuso orario, cultura, timeout, retry, paginazione, limiti, cache del token, verbosità) stanno nella sezione facoltativa `advanced`, con default sensati.
 - Il token va tenuto in cache in memoria per la durata del processo. Una cache su disco è opzionale e il file deve avere permessi `600`.
 - La configurazione si valida all'avvio con `IValidateOptions<T>`. Un errore indica la chiave, il motivo e, per le chiavi sconosciute, l'elenco di quelle ammesse.
-- `mg3orch init --config <percorso>` crea il file: ricava organizzazione, tenant e cartella (`fid`) dall'URL copiato dal browser, chiede solo i valori mancanti, valida e scrive con permessi `600`. È l'unico comando che può fare domande.
+- `mg3-oo init --config <percorso>` crea il file: ricava organizzazione, tenant e cartella (`fid`) dall'URL copiato dal browser, chiede solo i valori mancanti, valida e scrive con permessi `600`. È l'unico comando che può fare domande.
 
 ### 3.2 Comandi singoli (modalità CLI)
 
-Sintassi: `mg3orch <risorsa> <azione> [argomenti] [opzioni]`
+Sintassi: `mg3-oo <risorsa> <azione> [argomenti] [opzioni]`
 
 | Azione | Significato |
 |---|---|
@@ -70,7 +70,7 @@ Sintassi: `mg3orch <risorsa> <azione> [argomenti] [opzioni]`
 
 Opzioni di lettura: `--query "<DSL>"`, `--filter "<OData $filter>"` (passthrough grezzo), `--select`, `--orderby`, `--top`, `--skip`, `--expand`, `--since <durata>`. Opzioni globali: `--config <file>`, `--explain`. Formato dell'output e cartella stanno solo nel file.
 
-Gli errori d'uso sono in italiano, su una riga, con il significato dell'exit code e, quando possibile, il comando corretto (es. `mg3orch --auth test` → «Forse intendevi: mg3orch auth test»).
+Gli errori d'uso sono in italiano, su una riga, con il significato dell'exit code e, quando possibile, il comando corretto (es. `mg3-oo --auth test` → «Forse intendevi: mg3-oo auth test»).
 
 Comandi di servizio:
 
@@ -88,7 +88,7 @@ Comandi di servizio:
 
 ### 3.3 Richiesta batch (modalità harness e applicazioni)
 
-`mg3orch run --request <file|->` legge da file oppure da `stdin`:
+`mg3-oo run --request <file|->` legge da file oppure da `stdin`:
 
 ```json
 {
@@ -195,7 +195,7 @@ functions  = now() | today() | date(s) | lower(x) | upper(x) | len(x)
 - **Senza stadi lato client:** si restituisce il payload originale di Orchestrator (`@odata.context`, `@odata.count`, `value`). Se ci sono più pagine, si concatenano in un unico `value`, conservando campi e valori senza alcuna modifica.
 - **Con stadi lato client:** stessa struttura, ma `value` contiene le righe trasformate. I nomi dei campi originali restano invariati.
 - **Batch:** si restituisce un oggetto `{ "<id>": <payload> }` nell'ordine della richiesta.
-- **`advanced.envelope = true`:** ogni payload viene incapsulato in `{ "command", "status", "durationMs", "pages", "truncated", "pushdown", "warnings", "error", "data" }`. Lo schema dell'envelope è pubblicato da `mg3orch schema`.
+- **`advanced.envelope = true`:** ogni payload viene incapsulato in `{ "command", "status", "durationMs", "pages", "truncated", "pushdown", "warnings", "error", "data" }`. Lo schema dell'envelope è pubblicato da `mg3-oo schema`.
 - La serializzazione usa `System.Text.Json` con source generator. Il JSON originale non viene mai deserializzato in DTO tipizzati e poi riserializzato.
 
 ### 6.2 `format = text`
@@ -212,7 +212,7 @@ functions  = now() | today() | date(s) | lower(x) | upper(x) | len(x)
 - **Paginazione.** Tramite `$top`/`$skip`, finché la pagina restituita è più corta della richiesta oppure si raggiunge `@odata.count`, `maxItems` o `maxPages`.
 - **Cancellazione.** Un `CancellationToken` collegato a `Ctrl+C`/SIGTERM e a `globalTimeoutSeconds` attraversa tutti i livelli.
 - **Logging.** `ILogger` su `stderr`. Livello impostato con `advanced.verbosity` (`quiet`, `normal`, `detailed`, `diagnostic`); con `normal` su `stderr` vanno solo gli avvisi. A livello `diagnostic` si registra la URL con la query string, ma mai gli header di autorizzazione.
-- **Distribuzione.** Come eseguibile self-contained single-file (win-x64, linux-x64, osx-arm64) e come `dotnet tool` (`ToolCommandName=mg3orch`).
+- **Distribuzione.** Come eseguibile self-contained single-file (win-x64, linux-x64, osx-arm64) e come `dotnet tool` (`ToolCommandName=mg3-oo`).
 - **Libreria.** Il progetto `Mg3.Orchestrator.Core` deve essere utilizzabile senza la CLI, tramite `services.AddMg3Orchestrator(config)` e `IOrchestratorQueryService.ExecuteAsync(request, ct)`.
 
 ## 8. Architettura (SOLID)
@@ -290,7 +290,7 @@ L'agente considera il lavoro **concluso** solo quando tutte queste verifiche dan
 1. `dotnet build -c Release` termina con 0 errori e 0 warning.
 2. `dotnet test` termina con tutti i test verdi e la copertura richiesta al §10.
 3. `dotnet publish src/Mg3.Orchestrator.Cli -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true` termina con 0 errori e 0 warning.
-4. `mg3orch schema`, `mg3orch catalog` e `mg3orch config validate` funzionano contro WireMock.
+4. `mg3-oo schema`, `mg3-oo catalog` e `mg3-oo config validate` funzionano contro WireMock.
 5. Nel codice non restano `TODO`, `NotImplementedException`, codice commentato o segreti.
 6. Sono presenti `README.md` (installazione, configurazione, riferimento della DSL con almeno 15 esempi, exit code, integrazione con un harness IA e con un'applicazione .NET), `ASSUMPTIONS.md` e `CHANGELOG.md`.
 7. Ogni requisito dei §2–§9 è collegato ad almeno un test o a una sezione del README, in una tabella di tracciabilità dentro `README.md`.
